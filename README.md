@@ -240,7 +240,39 @@ MAIL_LOG_MAX_RECIPIENTS_PER_EVENT=200    # cap recipients stored in a single eve
 MAIL_LOG_PENDING_TIMEOUT_MINUTES=15      # mail-log:settle-stale fails sends still Pending after this
 MAIL_LOG_REDACT_BODIES=true              # mask tokens / signatures / verify hashes in stored bodies
 MAIL_LOG_RESEND_ENABLED=true             # resend button + POST /{group}/events/{event}/resend
+MAIL_LOG_DB_CONNECTION=                  # the connection the tables live on; empty = the app's default
+MAIL_LOG_MIGRATIONS=true                 # false = don't load the package's migrations (publish and run them yourself)
 ```
+
+### Open and click tracking
+
+Off by default, because it changes the mail that goes out. With `MAIL_LOG_TRACKING=true` every HTML send gets a
+1x1 image (opens) and its `http(s)` links point at a redirect (clicks); the group page then shows *Opened* and
+*Clicked* per send and for the group. The stored body preview stays the original. The redirect only follows a link
+that was in the mail: each one is signed with the `APP_KEY`, so the route can't be used to send people elsewhere.
+Leave a link alone with `data-mail-log-untracked` on its `<a>`, and a whole send with an `X-Mail-Log-Untracked: 1`
+header (a sign-in code, a password reset: their links would pass through the redirect and its access log). The header
+never leaves the app.
+
+```env
+MAIL_LOG_TRACKING=false            # master switch
+MAIL_LOG_TRACK_OPENS=true          # the 1x1 image
+MAIL_LOG_TRACK_CLICKS=true         # link redirects
+MAIL_LOG_TRACKING_PATH=mail-log/t  # route prefix (no auth, throttled)
+MAIL_LOG_TRACKING_URL=             # base URL of the links; empty = the app's URL when the mail is built
+```
+
+Opens are a lower bound and an upper bound at once: a mail app that blocks images never counts, and one that
+loads images through a proxy or ahead of time (Apple Mail Privacy Protection) counts without a person reading.
+A click also counts as an open. Clicks are the number to trust.
+
+### A database per tenant
+
+When the app switches its default connection at runtime (one database per tenant), set `MAIL_LOG_DB_CONNECTION` to
+the central connection: every model, transaction and migration of Mail Log stays there, so a mail sent while a
+tenant is active is still logged in one place. `php artisan migrate` then runs once per tenant database, so turn
+`MAIL_LOG_MIGRATIONS` off, publish the migrations (`--tag=mail-log-migrations`) into the central database's own
+migrations, and add the Spatie `media` table there too: attachments are stored on the same connection.
 
 See [`config/mail-log.php`](config/mail-log.php) for the full schema; the [Boost skill `reference.md`](resources/boost/skills/mail-log/reference.md) walks every key.
 

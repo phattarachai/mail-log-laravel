@@ -7,6 +7,7 @@ namespace Phattarachai\MailLogLaravel\Console;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Schema;
 use Phattarachai\MailLogLaravel\Support\EnvWriter;
+use Phattarachai\MailLogLaravel\Support\MailLogDatabase;
 use Symfony\Component\Console\Output\OutputInterface;
 
 class InstallCommand extends Command
@@ -56,7 +57,7 @@ class InstallCommand extends Command
 
     private function publishMediaMigration(bool $dryRun): void
     {
-        if (Schema::hasTable('media')) {
+        if (Schema::connection(MailLogDatabase::connectionName())->hasTable('media')) {
             $this->line('Spatie media table already present — no migration publish needed.');
 
             return;

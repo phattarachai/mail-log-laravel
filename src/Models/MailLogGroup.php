@@ -15,11 +15,12 @@ use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\DB;
 use Override;
+use Phattarachai\MailLogLaravel\Concerns\UsesMailLogConnection;
 use Phattarachai\MailLogLaravel\Contracts\MailLogLinkable;
 use Phattarachai\MailLogLaravel\Database\Factories\MailLogGroupFactory;
 use Phattarachai\MailLogLaravel\Enums\MailLogStatus;
+use Phattarachai\MailLogLaravel\Support\MailLogDatabase;
 use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
 use Throwable;
@@ -48,6 +49,7 @@ class MailLogGroup extends Model implements HasMedia
     use HasFactory;
     use InteractsWithMedia;
     use Prunable;
+    use UsesMailLogConnection;
 
     protected $guarded = [];
 
@@ -88,7 +90,7 @@ class MailLogGroup extends Model implements HasMedia
      */
     public function recordEvent(MailLog $event): void
     {
-        DB::transaction(function () use ($event): void {
+        MailLogDatabase::connection()->transaction(function () use ($event): void {
             $this->latest_status = $event->status;
             $this->save();
 
@@ -125,6 +127,9 @@ class MailLogGroup extends Model implements HasMedia
         return [
             'events',
             'events as pending_count' => fn (Builder $events) => $events->where('status', MailLogStatus::Pending),
+            'events as tracked_count' => fn (Builder $events) => $events->whereNotNull('tracking_token'),
+            'events as opened_count' => fn (Builder $events) => $events->whereNotNull('first_opened_at'),
+            'events as clicked_count' => fn (Builder $events) => $events->whereNotNull('first_clicked_at'),
         ];
     }
 

@@ -15,6 +15,10 @@ Deep reference for `phattarachai/mail-log-laravel`. Read [`SKILL.md`](SKILL.md) 
 | `tables.associations` | `MAIL_LOG_TABLE_ASSOCIATIONS` | `mail_log_associations` | Models related to each send (primary + `mailLogModels()`). |
 | `resend.enabled` | `MAIL_LOG_RESEND_ENABLED` | `true` | Show *↻ Resend* for sends of Mailables that opt in, and mount `POST /{group}/events/{event}/resend`. |
 | `resend.max_payload_bytes` | `MAIL_LOG_RESEND_MAX_PAYLOAD_BYTES` | `65536` | Encrypted Mailables larger than this aren't stored (that send can't be resent). |
+| `connection` | `MAIL_LOG_DB_CONNECTION` | `null` | Connection the tables live on (models, transactions, migrations, attachments). Set it when the default connection switches per tenant. |
+| `migrations` | `MAIL_LOG_MIGRATIONS` | `true` | `false` stops loading the package migrations; publish them into your own central migrations. |
+| `tracking.enabled` | `MAIL_LOG_TRACKING` | `false` | Open pixel + signed click redirects on HTML sends; counts on `mail_logs`. |
+| `tracking.url` | `MAIL_LOG_TRACKING_URL` | `null` | Base URL of tracking links; null = the app URL when the mail is built. |
 | `retention_days` | `MAIL_LOG_RETENTION_DAYS` | `365` | Prunable scope on `MailLogGroup` (keyed on `updated_at`). `null` = never prune. Events cascade-delete via FK. |
 | `attachments.disk` | `MAIL_LOG_ATTACHMENT_DISK` | (null → Spatie default) | Filesystem disk Spatie writes attachment media to. |
 | `attachments.collection` | — | `attachments` | Spatie media collection name. |

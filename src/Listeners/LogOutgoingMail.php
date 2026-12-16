@@ -13,13 +13,14 @@ use Illuminate\Queue\Events\JobExceptionOccurred;
 use Illuminate\Queue\Events\JobFailed;
 use Illuminate\Queue\Events\JobProcessed;
 use Illuminate\Queue\Jobs\SyncJob;
-use Illuminate\Support\Facades\DB;
 use Phattarachai\MailLogLaravel\Enums\MailLogStatus;
 use Phattarachai\MailLogLaravel\Models\MailLog;
 use Phattarachai\MailLogLaravel\Models\MailLogAssociation;
 use Phattarachai\MailLogLaravel\Models\MailLogGroup;
 use Phattarachai\MailLogLaravel\Support\BodyRedactor;
 use Phattarachai\MailLogLaravel\Support\Fingerprinter;
+use Phattarachai\MailLogLaravel\Support\MailLogDatabase;
+use Phattarachai\MailLogLaravel\Support\MailTracker;
 use Symfony\Component\Mime\Address;
 use Symfony\Component\Mime\Email;
 use Symfony\Component\Mime\Header\HeaderInterface;
@@ -45,7 +46,7 @@ class LogOutgoingMail
     public const array LOG_HEADERS = [
         'X-Mail-Class', 'X-Mail-Notification-Class', 'X-Mail-Model-Type', 'X-Mail-Model-Id',
         'X-Mail-Models', 'X-Mail-Fingerprint', 'X-Mail-Fingerprint-Mode', 'X-Mail-Fingerprint-Hint',
-        'X-Mail-Log-Skip', 'X-Mail-Log-Resend', 'X-Mail-Log-Event-Id', 'X-Mail-Log-Start',
+        'X-Mail-Log-Skip', 'X-Mail-Log-Untracked', 'X-Mail-Log-Resend', 'X-Mail-Log-Event-Id', 'X-Mail-Log-Start',
     ];
 
     /**
@@ -81,6 +82,7 @@ class LogOutgoingMail
     public function __construct(
         private readonly Fingerprinter $fingerprinter,
         private readonly BodyRedactor $redactor,
+        private readonly MailTracker $tracker,
     ) {}
 
     public function handleSending(MessageSending $event): ?bool
@@ -115,7 +117,7 @@ class LogOutgoingMail
             $startedAt = $this->inFlight[$row->id] ?? null;
             unset($this->inFlight[$row->id], $this->inFlightByMessageId[$messageId]);
 
-            DB::transaction(function () use ($row, $startedAt): void {
+            MailLogDatabase::connection()->transaction(function () use ($row, $startedAt): void {
                 $row->update([
                     'status' => MailLogStatus::Sent,
                     'sent_at' => now(),
@@ -249,7 +251,7 @@ class LogOutgoingMail
             $fingerprint = ($this->fingerprinter)($message, $mailer);
             $messageId = $this->ensureMessageId($message);
 
-            $eventRow = DB::transaction(function () use ($message, $fingerprint, $mailer, $messageId, $resend): MailLog {
+            $eventRow = MailLogDatabase::connection()->transaction(function () use ($message, $fingerprint, $mailer, $messageId, $resend): MailLog {
                 $group = $this->resolveGroup($fingerprint, $message, $mailer);
 
                 $row = MailLog::query()->create([
@@ -272,6 +274,16 @@ class LogOutgoingMail
             $this->inFlightByMessageId[$messageId] = $eventRow->id;
         } catch (Throwable $e) {
             report($e);
+
+            return null;
+        }
+
+        if (MailTracker::enabled() && $this->headerValue($message, 'X-Mail-Log-Untracked') !== '1') {
+            try {
+                $this->tracker->track($message, $eventRow);
+            } catch (Throwable $e) {
+                report($e);
+            }
         }
 
         return null;

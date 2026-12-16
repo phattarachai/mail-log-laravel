@@ -11,13 +11,11 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class AttachmentController
 {
-    public function show(Request $request, MailLogGroup $group, Media $media): BinaryFileResponse
+    public function show(Request $request, MailLogGroup $group, string $media): BinaryFileResponse
     {
-        abort_unless(
-            $media->model_type === $group->getMorphClass()
-                && (string) $media->model_id === (string) $group->getKey(),
-            404,
-        );
+        $media = $group->media()->whereKey($media)->first();
+
+        abort_unless($media instanceof Media, 404);
 
         return response()->download(
             $media->getPath(),

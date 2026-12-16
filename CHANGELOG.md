@@ -2,6 +2,18 @@
 
 All notable changes to `phattarachai/mail-log-laravel` are documented here. Format loosely follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning is [SemVer](https://semver.org/).
 
+## 0.5.0 — 2026-12-17
+
+### Added
+
+- **A connection of its own.** `mail-log.connection` (`MAIL_LOG_DB_CONNECTION`) names the database connection the tables live on. The models, the listener's transactions, the migrations and the attachment lookup all use it, so an app that switches its default connection per tenant still logs every mail in one central database. Empty keeps the app's default, as before.
+- **Open and click tracking** (`MAIL_LOG_TRACKING`, off by default). Each HTML send gets a 1x1 image and its web links go through a signed redirect, so the redirect never leads anywhere the mail didn't link. `mail_logs` gains `tracking_token`, open and click counts with first and last times, and the last clicked link (a new migration). The group page shows *Opened* and *Clicked* per send and for the group. `MAIL_LOG_TRACKING_URL` puts the links on another host. An `X-Mail-Log-Untracked: 1` header leaves one send untracked.
+- **`mail-log.migrations`** (`MAIL_LOG_MIGRATIONS`): false stops the package loading its migrations, for an app that publishes them into its own (central) migrations.
+
+### Changed
+
+- The attachment route finds the file through the group's own media, on the group's connection, instead of binding any `Media` id.
+
 ## 0.4.2 — 2026-10-11
 
 ### Fixed

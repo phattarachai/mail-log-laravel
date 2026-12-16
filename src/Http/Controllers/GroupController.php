@@ -104,6 +104,7 @@ class GroupController
             'events' => $events,
             'relatedModels' => $this->relatedModels($group),
             'sharedModelKeys' => $this->sharedModelKeys($group),
+            'tracked' => $group->events()->whereNotNull('tracking_token')->exists(),
         ]);
     }
 
