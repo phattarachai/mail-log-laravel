@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Override;
+use Phattarachai\MailLogLaravel\Concerns\UsesMailLogConnection;
 use Phattarachai\MailLogLaravel\Contracts\MailLogLinkable;
 use Throwable;
 
@@ -24,6 +25,8 @@ use Throwable;
  */
 class MailLogAssociation extends Model
 {
+    use UsesMailLogConnection;
+
     public $timestamps = false;
 
     protected $guarded = [];

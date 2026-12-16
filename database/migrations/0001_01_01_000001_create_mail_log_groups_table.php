@@ -8,9 +8,14 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
+    public function getConnection(): ?string
+    {
+        return config('mail-log.connection') ?: null;
+    }
+
     public function up(): void
     {
-        Schema::create($this->table(), function (Blueprint $table): void {
+        Schema::connection($this->getConnection())->create($this->table(), function (Blueprint $table): void {
             $table->id();
             $table->char('fingerprint', 64)->unique();
             $table->string('subject')->nullable();
@@ -30,7 +35,7 @@ return new class extends Migration
 
     public function down(): void
     {
-        Schema::dropIfExists($this->table());
+        Schema::connection($this->getConnection())->dropIfExists($this->table());
     }
 
     private function table(): string

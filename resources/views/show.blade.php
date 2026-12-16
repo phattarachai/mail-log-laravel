@@ -47,12 +47,15 @@
                                 <th class="px-3 py-2 font-medium">Recipient</th>
                                 <th class="px-3 py-2 font-medium" title="When the send was confirmed; the attempt time for pending and failed sends">Time</th>
                                 <th class="px-3 py-2 font-medium">Duration</th>
+                                @if ($tracked)
+                                    <th class="px-3 py-2 font-medium" title="Opens come from a tracking image; mail apps that load images ahead of time count too">Opened</th>
+                                @endif
                                 <th class="px-3 py-2 font-medium"></th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-zinc-100">
                             @foreach ($events as $event)
-                                <x-mail-log::event-row :event="$event" :shared-models="$sharedModelKeys" />
+                                <x-mail-log::event-row :event="$event" :shared-models="$sharedModelKeys" :tracked="$tracked" />
                             @endforeach
                         </tbody>
                     </table>

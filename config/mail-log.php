@@ -7,6 +7,14 @@ return [
     // Parsed with FILTER_VALIDATE_BOOL so MAIL_LOG_ENABLED=1 / "true" / "on" all enable capture.
     'enabled' => filter_var(env('MAIL_LOG_ENABLED', default: true), FILTER_VALIDATE_BOOL),
 
+    // The database connection Mail Log's tables live on. null = the app's default connection.
+    // Set it when the default changes at runtime (a database per tenant) and the log should stay in one place.
+    'connection' => env('MAIL_LOG_DB_CONNECTION'),
+
+    // false = the package's migrations are not loaded; publish them (mail-log-migrations) and run them your own way,
+    // e.g. when `php artisan migrate` runs once per tenant database.
+    'migrations' => filter_var(env('MAIL_LOG_MIGRATIONS', default: true), FILTER_VALIDATE_BOOL),
+
     'tables' => [
         'groups' => env('MAIL_LOG_TABLE_GROUPS', 'mail_log_groups'),
         'events' => env('MAIL_LOG_TABLE_EVENTS', 'mail_logs'),
@@ -92,6 +100,20 @@ return [
 
         // Stored Mailables larger than this are skipped (that send can't be resent).
         'max_payload_bytes' => (int) env('MAIL_LOG_RESEND_MAX_PAYLOAD_BYTES', 64 * 1024),
+    ],
+
+    // Open and click tracking, off by default: it changes the mail that is sent. Opens come from a 1x1 image
+    // (mail apps that load images through a proxy or ahead of time count as opens too); clicks go through a
+    // signed redirect, so the route never sends anyone to a link that wasn't in the mail.
+    'tracking' => [
+        'enabled' => filter_var(env('MAIL_LOG_TRACKING', default: false), FILTER_VALIDATE_BOOL),
+        'opens' => filter_var(env('MAIL_LOG_TRACK_OPENS', default: true), FILTER_VALIDATE_BOOL),
+        'clicks' => filter_var(env('MAIL_LOG_TRACK_CLICKS', default: true), FILTER_VALIDATE_BOOL),
+        'path' => env('MAIL_LOG_TRACKING_PATH', 'mail-log/t'),
+
+        // Base URL of the tracking links, e.g. https://mail.example.com. null = the app's URL when the mail is built.
+        'url' => env('MAIL_LOG_TRACKING_URL'),
+        'middleware' => ['throttle:120,1'],
     ],
 
     'test_send' => [

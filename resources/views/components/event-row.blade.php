@@ -1,7 +1,8 @@
-@props(['event', 'sharedModels' => []])
+@props(['event', 'sharedModels' => [], 'tracked' => false])
 
 @php
     use Phattarachai\MailLogLaravel\Enums\MailLogStatus;
+    use Illuminate\Support\Str;
     use Phattarachai\MailLogLaravel\MailLog;
 
     /** @var \Phattarachai\MailLogLaravel\Models\MailLog $event */
@@ -54,6 +55,20 @@
             —
         @endif
     </td>
+    @if ($tracked)
+        <td class="px-3 py-2 align-top text-[11px] text-zinc-600">
+            @if ($event->tracking_token === null)
+                <span class="text-zinc-400">—</span>
+            @elseif ($event->opens_count === 0)
+                <span class="text-zinc-400">Not yet</span>
+            @else
+                <div class="whitespace-nowrap" title="First opened {{ MailLog::dt($event->first_opened_at) }}">{{ $event->opens_count }} {{ Str::plural('open', $event->opens_count) }}</div>
+                @if ($event->clicks_count > 0)
+                    <div class="whitespace-nowrap font-medium text-emerald-700" title="{{ $event->last_clicked_url }}">{{ $event->clicks_count }} {{ Str::plural('click', $event->clicks_count) }}</div>
+                @endif
+            @endif
+        </td>
+    @endif
     <td class="px-3 py-2 align-top">
         @if ($event->status === MailLogStatus::Failed && $event->error_message)
             <button
@@ -77,7 +92,7 @@
 </tr>
 @if ($canResend)
     <tr x-show="isResending({{ $event->id }})" x-cloak>
-        <td colspan="5" class="px-3 pb-3">
+        <td colspan="{{ $tracked ? 6 : 5 }}" class="px-3 pb-3">
             <form method="POST" action="{{ route('mail-log.resend', [$event->group_id, $event->id]) }}" class="flex flex-wrap items-center gap-2 rounded-md border border-zinc-200 bg-zinc-50 px-3 py-2">
                 @csrf
                 <label for="resend-{{ $event->id }}" class="text-[11px] text-zinc-600">Resend to</label>
@@ -97,7 +112,7 @@
 @endif
 @if ($event->status === MailLogStatus::Failed && $event->error_message)
     <tr x-show="isOpen({{ $event->id }})" x-cloak>
-        <td colspan="5" class="px-3 pb-3">
+        <td colspan="{{ $tracked ? 6 : 5 }}" class="px-3 pb-3">
             <div class="rounded-md border border-rose-100 bg-rose-50 px-3 py-2 font-mono text-[11px] text-rose-700">
                 {{ $event->error_message }}
             </div>

@@ -20,6 +20,7 @@ use Phattarachai\MailLogLaravel\Console\ResendCommand;
 use Phattarachai\MailLogLaravel\Console\SettleStaleCommand;
 use Phattarachai\MailLogLaravel\Listeners\LogOutgoingMail;
 use Phattarachai\MailLogLaravel\Support\Fingerprinter;
+use Phattarachai\MailLogLaravel\Support\MailTracker;
 use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 
 class MailLogServiceProvider extends ServiceProvider
@@ -50,9 +51,15 @@ class MailLogServiceProvider extends ServiceProvider
             __DIR__.'/../resources/views' => resource_path('views/vendor/mail-log'),
         ], 'mail-log-views');
 
-        $this->loadMigrationsFrom(__DIR__.'/../database/migrations');
+        if (filter_var(config('mail-log.migrations', true), FILTER_VALIDATE_BOOL)) {
+            $this->loadMigrationsFrom(__DIR__.'/../database/migrations');
+        }
         $this->loadViewsFrom(__DIR__.'/../resources/views', 'mail-log');
         Blade::anonymousComponentPath(__DIR__.'/../resources/views/components', 'mail-log');
+
+        if (MailTracker::enabled()) {
+            $this->loadRoutesFrom(__DIR__.'/../routes/tracking.php');
+        }
 
         if (config('mail-log.ui.path') !== null) {
             $this->loadRoutesFrom(__DIR__.'/../routes/web.php');

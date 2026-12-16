@@ -10,10 +10,11 @@
         $rate >= 90 => 'text-amber-600',
         default => 'text-rose-600',
     };
+    $tracked = (int) ($group->getAttributes()['tracked_count'] ?? 0);
 @endphp
 
 <div {{ $attributes->merge(['class' => 'border-b border-zinc-200 bg-zinc-50/60']) }}>
-    <div class="mx-auto grid max-w-7xl grid-cols-2 gap-6 px-6 py-3 text-sm sm:grid-cols-3 lg:grid-cols-6">
+    <div class="mx-auto grid max-w-7xl grid-cols-2 gap-6 px-6 py-3 text-sm sm:grid-cols-3 {{ $tracked > 0 ? 'lg:grid-cols-8' : 'lg:grid-cols-6' }}">
         <div>
             <div class="text-[11px] uppercase text-zinc-500">Status</div>
             <div class="mt-1 flex items-center gap-1.5">
@@ -39,6 +40,16 @@
             <div class="text-[11px] uppercase text-zinc-500">Success rate</div>
             <div class="mt-1 font-mono text-xl font-semibold tracking-tight {{ $rateColor }}">{{ $rate }}%</div>
         </div>
+        @if ($tracked > 0)
+            <div title="Of {{ $tracked }} tracked {{ \Illuminate\Support\Str::plural('send', $tracked) }}">
+                <div class="text-[11px] uppercase text-zinc-500">Opened</div>
+                <div class="mt-1 font-mono text-xl font-semibold tracking-tight text-zinc-900">{{ (int) $group->getAttributes()['opened_count'] }}<span class="text-sm text-zinc-400">/{{ $tracked }}</span></div>
+            </div>
+            <div title="Sends with at least one link clicked">
+                <div class="text-[11px] uppercase text-zinc-500">Clicked</div>
+                <div class="mt-1 font-mono text-xl font-semibold tracking-tight text-zinc-900">{{ (int) $group->getAttributes()['clicked_count'] }}<span class="text-sm text-zinc-400">/{{ $tracked }}</span></div>
+            </div>
+        @endif
         <div>
             <div class="text-[11px] uppercase text-zinc-500">First sent</div>
             <div class="mt-1 font-mono text-xs text-zinc-700">{{ MailLog::dt($group->created_at) }}</div>
