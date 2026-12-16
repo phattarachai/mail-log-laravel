@@ -46,7 +46,7 @@ class LogOutgoingMail
     public const array LOG_HEADERS = [
         'X-Mail-Class', 'X-Mail-Notification-Class', 'X-Mail-Model-Type', 'X-Mail-Model-Id',
         'X-Mail-Models', 'X-Mail-Fingerprint', 'X-Mail-Fingerprint-Mode', 'X-Mail-Fingerprint-Hint',
-        'X-Mail-Log-Skip', 'X-Mail-Log-Resend', 'X-Mail-Log-Event-Id', 'X-Mail-Log-Start',
+        'X-Mail-Log-Skip', 'X-Mail-Log-Untracked', 'X-Mail-Log-Resend', 'X-Mail-Log-Event-Id', 'X-Mail-Log-Start',
     ];
 
     /**
@@ -278,7 +278,7 @@ class LogOutgoingMail
             return null;
         }
 
-        if (MailTracker::enabled()) {
+        if (MailTracker::enabled() && $this->headerValue($message, 'X-Mail-Log-Untracked') !== '1') {
             try {
                 $this->tracker->track($message, $eventRow);
             } catch (Throwable $e) {

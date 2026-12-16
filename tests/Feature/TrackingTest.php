@@ -122,3 +122,18 @@ it('shows opens and clicks on the group page', function (): void {
         ->assertSee('Opened')
         ->assertSee('1 click');
 });
+
+it('leaves a send untracked when it asks to, and never sends the header out', function (): void {
+    enableTracking();
+
+    Mail::html('<html><body><a href="https://shop.example.com/reset?token=abc">Reset</a></body></html>', function ($message): void {
+        $message->to('owner@example.com')->subject('Reset');
+        $message->getHeaders()->addTextHeader('X-Mail-Log-Untracked', '1');
+    });
+
+    $sent = app('mailer')->getSymfonyTransport()->messages()->last()->getOriginalMessage();
+
+    expect(MailLog::query()->sole()->tracking_token)->toBeNull()
+        ->and($sent->getHtmlBody())->toContain('href="https://shop.example.com/reset?token=abc"')
+        ->and($sent->getHeaders()->has('X-Mail-Log-Untracked'))->toBeFalse();
+});

@@ -250,7 +250,9 @@ Off by default, because it changes the mail that goes out. With `MAIL_LOG_TRACKI
 1x1 image (opens) and its `http(s)` links point at a redirect (clicks); the group page then shows *Opened* and
 *Clicked* per send and for the group. The stored body preview stays the original. The redirect only follows a link
 that was in the mail: each one is signed with the `APP_KEY`, so the route can't be used to send people elsewhere.
-Leave a link alone with `data-mail-log-untracked` on its `<a>`.
+Leave a link alone with `data-mail-log-untracked` on its `<a>`, and a whole send with an `X-Mail-Log-Untracked: 1`
+header (a sign-in code, a password reset: their links would pass through the redirect and its access log). The header
+never leaves the app.
 
 ```env
 MAIL_LOG_TRACKING=false            # master switch
